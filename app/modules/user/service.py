@@ -2,12 +2,23 @@ from sqlalchemy.orm import Session
 from .model import User
 from app.core.security import hash_password, verify_password, create_access_token
 
+from fastapi import HTTPException   
+
 def create_user(db: Session, email: str, password: str):
+     
+    existing_user = db.query(User).filter(User.email == email).first()
+
+    if existing_user:
+        raise HTTPException(status_code=400, detail="Email already registered")
+
+     
     hashed = hash_password(password)
     user = User(email=email, password=hashed)
+
     db.add(user)
     db.commit()
     db.refresh(user)
+
     return user
 
 def authenticate_user(db: Session, email: str, password: str):
@@ -21,3 +32,6 @@ def authenticate_user(db: Session, email: str, password: str):
 def login_user(user):
     token = create_access_token({"sub": user.email})
     return {"access_token": token}
+
+def get_user_by_email(db: Session, email: str):
+    return db.query(User).filter(User.email == email).first()
